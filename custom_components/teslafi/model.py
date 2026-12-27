@@ -60,7 +60,6 @@ class TeslaFiVehicle(UserDict):
 
     def update_non_empty(self, data) -> None:
         """Update this object with non-empty data from `data`."""
-        data = dict(data)
         if (api_request_counts := data.pop("tesla_request_counter", {})):
             super().update(api_request_counts)
         if not self.data:
