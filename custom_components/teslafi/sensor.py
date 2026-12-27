@@ -27,12 +27,58 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .base import TeslaFiEntity, TeslaFiSensorEntityDescription
+from .base import TeslaFiBaseEntity, TeslaFiEntity, TeslaFiSensorEntityDescription
 from .const import DOMAIN, SHIFTER_STATES
 from .coordinator import TeslaFiCoordinator
 from .model import TeslaFiTirePressure
 
+def _optional_text(value):
+    """Return usable text, treating TeslaFi null sentinels as unavailable."""
+    if value is None or (isinstance(value, str) and value.strip().upper() in {"", "NULL"}):
+        return None
+    return str(value)
+
+
+def _optional_number(value):
+    """Convert an optional numeric API value safely."""
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 SENSORS = [
+    # region Navigation
+    TeslaFiSensorEntityDescription(
+        key="destination_name",
+        name="Navigation Destination",
+        icon="mdi:map-marker-check",
+        value=lambda d, h: _optional_text(d.get("destination_name")),
+    ),
+    TeslaFiSensorEntityDescription(
+        key="minutes_to_arrival",
+        name="Minutes to Arrival",
+        icon="mdi:timer-outline",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d, h: _optional_number(d.get("minutes_to_arrival")),
+    ),
+    TeslaFiSensorEntityDescription(
+        key="gps_as_of",
+        name="GPS Last Updated",
+        icon="mdi:crosshairs-gps",
+        value=lambda d, h: _optional_text(d.get("gps_as_of")),
+    ),
+    TeslaFiSensorEntityDescription(
+        key="location",
+        name="TeslaFi Location",
+        icon="mdi:map-marker",
+        value=lambda d, h: _optional_text(d.get("location")),
+    ),
+    # endregion
     # region Generic car info
     TeslaFiSensorEntityDescription(
         key="odometer",
@@ -310,4 +356,28 @@ async def async_setup_entry(
     entities.extend(
         [TeslaFiSensor(coordinator, description) for description in SENSORS]
     )
+    entities.append(TeslaFiRawApiSensor(coordinator))
     async_add_entities(entities)
+
+
+class TeslaFiRawApiSensor(TeslaFiBaseEntity, SensorEntity):
+    """Optional diagnostic sensor exposing the latest unmodified TeslaFi response."""
+
+    _attr_name = "Raw API Response"
+    _attr_icon = "mdi:code-json"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: TeslaFiCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.data.vin}-raw_api_response"
+
+    @property
+    def native_value(self) -> str:
+        """Indicate whether a raw response has been received."""
+        return "Available" if self.coordinator.raw_data else "Unavailable"
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Expose the full latest API response as state attributes."""
+        return self.coordinator.raw_data
