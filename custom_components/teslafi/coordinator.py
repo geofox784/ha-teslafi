@@ -35,7 +35,6 @@ class TeslaFiCoordinator(DataUpdateCoordinator[TeslaFiVehicle]):
         self._client = client
         self.data = None
         self._vehicle = TeslaFiVehicle({})
-        self.raw_data: dict = {}
         self._last_charge_reset = None
         # TODO: implement custom Debouncer to ensure no more than 2x per min,
         #  as per API rate limit?
@@ -91,8 +90,6 @@ class TeslaFiCoordinator(DataUpdateCoordinator[TeslaFiVehicle]):
         """Refresh"""
         was_sleeping = self._vehicle.is_sleeping
         current = await self._client.current_data()
-        # Keep the untouched API payload separate from the normalized vehicle model.
-        self.raw_data = current.raw_data
         LOGGER.debug("Current: %s", current)
         
         self._infer_charge_session(prev=self.data, current=current)
