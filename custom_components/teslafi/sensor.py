@@ -27,7 +27,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .base import TeslaFiBaseEntity, TeslaFiEntity, TeslaFiSensorEntityDescription
+from .base import TeslaFiEntity, TeslaFiSensorEntityDescription
 from .const import DOMAIN, SHIFTER_STATES
 from .coordinator import TeslaFiCoordinator
 from .model import TeslaFiTirePressure
@@ -356,28 +356,4 @@ async def async_setup_entry(
     entities.extend(
         [TeslaFiSensor(coordinator, description) for description in SENSORS]
     )
-    entities.append(TeslaFiRawApiSensor(coordinator))
     async_add_entities(entities)
-
-
-class TeslaFiRawApiSensor(TeslaFiBaseEntity, SensorEntity):
-    """Optional diagnostic sensor exposing the latest unmodified TeslaFi response."""
-
-    _attr_name = "Raw API Response"
-    _attr_icon = "mdi:code-json"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_entity_registry_enabled_default = False
-
-    def __init__(self, coordinator: TeslaFiCoordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.data.vin}-raw_api_response"
-
-    @property
-    def native_value(self) -> str:
-        """Indicate whether a raw response has been received."""
-        return "Available" if self.coordinator.raw_data else "Unavailable"
-
-    @property
-    def extra_state_attributes(self) -> dict:
-        """Expose the full latest API response as state attributes."""
-        return self.coordinator.raw_data
