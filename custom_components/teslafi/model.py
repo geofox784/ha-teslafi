@@ -1,6 +1,7 @@
 """TeslaFi Object Models"""
 
 from collections import UserDict
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 import logging
@@ -21,6 +22,8 @@ from .util import (
 NAN: float = float("NaN")
 
 LOGGER = logging.getLogger(__package__)
+
+NAVIGATION_FIELDS = {"destination_name", "minutes_to_arrival", "gps_as_of", "location"}
 
 CHARGER_CONNECTED_STATES = [
     "charging",
@@ -56,15 +59,23 @@ class TeslaFiTirePressure:
 class TeslaFiVehicle(UserDict):
     """TeslaFi Vehicle Data"""
 
+    def __init__(self, data=None) -> None:
+        """Initialize the vehicle model while retaining the unmodified API payload."""
+        super().__init__()
+        self.raw_data: dict = {}
+        self.update_non_empty(data or {})
+
     def update_non_empty(self, data) -> None:
         """Update this object with non-empty data from `data`."""
+        self.raw_data = deepcopy(dict(data))
         if (api_request_counts := data.pop("tesla_request_counter", {})):
             super().update(api_request_counts)
         if not self.data:
             # Start out with all fields
             super().update(data)
         else:
-            filtered = {k: v for (k, v) in data.items() if v}
+            # Navigation values must be allowed to clear when TeslaFi returns null/empty.
+            filtered = {k: v for (k, v) in data.items() if v or k in NAVIGATION_FIELDS}
             super().update(filtered)
 
     @property
