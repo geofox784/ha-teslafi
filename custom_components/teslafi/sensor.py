@@ -32,14 +32,17 @@ from .const import DOMAIN, SHIFTER_STATES
 from .coordinator import TeslaFiCoordinator
 from .model import TeslaFiTirePressure
 
-def _optional_text(value):
+
+def _optional_text(value: str | None) -> str | None:
     """Return usable text, treating TeslaFi null sentinels as unavailable."""
-    if value is None or (isinstance(value, str) and value.strip().upper() in {"", "NULL"}):
+    if value is None or (
+        isinstance(value, str) and value.strip().upper() in {"", "NULL"}
+    ):
         return None
     return str(value)
 
 
-def _optional_number(value):
+def _optional_number(value: str | int | float | None) -> float | None:
     """Convert an optional numeric API value safely."""
     if value is None or value == "":
         return None
