@@ -58,3 +58,12 @@ information is empty, rather than retaining an outdated value.
 Alternatively, click on the button below to add the integration:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=teslafi)
+
+## Development
+
+To run the test suite locally, install the test requirements and run pytest:
+
+```bash
+pip install -r requirements.test.txt
+pytest
+```
