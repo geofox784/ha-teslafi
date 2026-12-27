@@ -622,3 +622,58 @@ def test_TeslaFiTirePressure_convert_unit():
     """Test TeslaFiTirePressure class convert_unit method"""
     
     assert TeslaFiTirePressure.convert_unit("psi") == "psi"
+
+
+def test_TeslaFiVehicle_preserves_raw_api_payload():
+    """Raw payload retains nested values and request counters."""
+    payload = {
+        "vin": _TEST_VIN,
+        "destination_name": None,
+        "tesla_request_counter": {
+            "commands": 12,
+            "rate_limit": {"remaining": 13},
+        },
+    }
+
+    vehicle = TeslaFiVehicle(payload)
+
+    assert vehicle.raw_data["destination_name"] is None
+    assert vehicle.raw_data["tesla_request_counter"]["rate_limit"]["remaining"] == 13
+    assert vehicle.get("commands") == 12
+
+
+def test_TeslaFiVehicle_navigation_fields_can_be_cleared():
+    """Navigation fields clear when TeslaFi reports no destination or ETA."""
+    vehicle = TeslaFiVehicle({
+        "vin": _TEST_VIN,
+        "destination_name": "Previous destination",
+        "minutes_to_arrival": 18,
+        "gps_as_of": "2026-12-26 12:00:00",
+        "location": "Previous location",
+    })
+
+    vehicle.update_non_empty({
+        "destination_name": None,
+        "minutes_to_arrival": None,
+        "gps_as_of": "NULL",
+        "location": "",
+    })
+
+    assert vehicle.get("destination_name") is None
+    assert vehicle.get("minutes_to_arrival") is None
+    assert vehicle.get("gps_as_of") == "NULL"
+    assert vehicle.get("location") == ""
+
+
+def test_TeslaFiVehicle_raw_payload_is_not_mutated_by_request_counter_handling():
+    """The diagnostic payload keeps request-counter fields after model normalization."""
+    payload = {
+        "vin": _TEST_VIN,
+        "tesla_request_counter": {"commands": 4, "wakes": 1},
+    }
+
+    vehicle = TeslaFiVehicle(payload)
+
+    assert "tesla_request_counter" in vehicle.raw_data
+    assert "tesla_request_counter" not in vehicle
+    assert payload["tesla_request_counter"] == {"commands": 4, "wakes": 1}
