@@ -1,7 +1,6 @@
 """TeslaFi Object Models"""
 
 from collections import UserDict
-from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 import logging
@@ -59,15 +58,8 @@ class TeslaFiTirePressure:
 class TeslaFiVehicle(UserDict):
     """TeslaFi Vehicle Data"""
 
-    def __init__(self, data=None) -> None:
-        """Initialize the vehicle model while retaining the unmodified API payload."""
-        super().__init__()
-        self.raw_data: dict = {}
-        self.update_non_empty(data or {})
-
     def update_non_empty(self, data) -> None:
         """Update this object with non-empty data from `data`."""
-        self.raw_data = deepcopy(dict(data))
         data = dict(data)
         if (api_request_counts := data.pop("tesla_request_counter", {})):
             super().update(api_request_counts)
